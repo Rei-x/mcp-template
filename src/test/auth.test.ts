@@ -10,7 +10,7 @@ const RESOURCE = "https://mcp.example/mcp";
 const METADATA = "https://mcp.example/.well-known/oauth-protected-resource/mcp";
 const oauthEnv: AuthEnv = {
   AUTH_MODE: "oauth",
-  OAUTH_ALLOWED: "Ala@example.com, user-2",
+  OAUTH_ALLOWED: "Ala@example.com, user-2, User@Realm",
   OAUTH_ISSUER: ISSUER,
   PUBLIC_URL: "https://mcp.example",
 };
@@ -140,6 +140,8 @@ describe("outside OAuth server", () => {
     ["an address off the list", { email: "ola@example.com" }, 403],
     ["an unverified address", { email_verified: false }, 403],
     ["a listed sub", { email: undefined, sub: "user-2" }, 200],
+    ["a listed sub with @", { email: undefined, sub: "User@Realm" }, 200],
+    ["its other case", { email: undefined, sub: "user@realm" }, 403],
   ])(
     "answers %s without asking to sign in again",
     async (_n, claims, status) => {
