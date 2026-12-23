@@ -10,6 +10,7 @@ src/
   worker.ts                    - Cloudflare Workers entry point
   server.ts                    - Node.js entry point (via @hono/node-server)
   env.ts                       - Environment type definitions
+  kit/ui/                      - Pages and theme; other servers sync this folder
   tools/
     index.ts                   - Tool registration (registerAllTools)
   test/
@@ -25,6 +26,7 @@ src/
 - `bun run deploy` - Deploy to Cloudflare Workers
 - `bun run test` - Run tests
 - `bun run test:watch` - Run tests in watch mode
+- `bun run build:ui` - Rebuild `src/kit/ui/styles.gen.ts`; commit the result
 - `bun run check` - Lint and format check
 - `bun run fix` - Auto-fix lint and format issues
 
@@ -39,3 +41,5 @@ src/
 - Use Zod schemas for tool input validation
 - Tool handler receives parsed args directly
 - MCP endpoint: `/mcp` (or `/`)
+- Pages for people go through `createPages` from `src/kit/ui`; never write HTML elsewhere
+- `src/kit` is copied to public servers: no private names, addresses or data there

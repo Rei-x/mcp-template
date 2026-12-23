@@ -1,6 +1,7 @@
 name: Lint
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -17,3 +18,8 @@ jobs:
       - run: bun install --frozen-lockfile
 
       - run: bun run check
+
+      - run: bun run test
+
+      - name: Styles match the pages
+        run: bun run build:ui && git diff --exit-code src/kit

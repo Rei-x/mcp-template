@@ -5,7 +5,10 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 
 import type { AppEnv } from "./env";
+import { brandFromEnv, createPages, wantsHtml } from "./kit/ui";
 import { registerAllTools } from "./tools";
+
+const BRAND = { name: "MCP Server" };
 
 export const getServer = () => {
   const server = new McpServer({
@@ -20,6 +23,9 @@ export const getServer = () => {
 
 export const createApp = () => {
   const app = new Hono<AppEnv>();
+
+  app.get("/health", (c) => c.text("ok"));
+
   app.use(
     "/*",
     cors({
@@ -45,7 +51,15 @@ export const createApp = () => {
   };
 
   app.all("/mcp", mcpHandler);
-  app.all("/", mcpHandler);
+  const notFound = (c: Context<AppEnv>): Response =>
+    wantsHtml(c.req.raw)
+      ? c.html(createPages(brandFromEnv(c.env, BRAND)).notFound(), 404)
+      : c.text("404 Not Found", 404);
+
+  app.all("/", (c): Response | Promise<Response> =>
+    wantsHtml(c.req.raw) ? notFound(c) : mcpHandler(c)
+  );
+  app.notFound(notFound);
 
   return app;
 };

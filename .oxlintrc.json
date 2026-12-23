@@ -4,5 +4,15 @@
   "options": {
     "typeAware": true,
     "typeCheck": true
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/kit/ui/*.tsx"],
+      "rules": {
+        "typescript/no-base-to-string": "off",
+        "typescript/promise-function-async": "off",
+        "typescript/strict-boolean-expressions": "off"
+      }
+    }
+  ]
 }

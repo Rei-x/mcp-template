@@ -1,0 +1,11 @@
+services:
+  mcp:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: 3000
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
