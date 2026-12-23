@@ -60,7 +60,7 @@ const TEXT = {
     password: "Hasło właściciela",
     submit: "Zaloguj się i zezwól",
     summary: "Skąd jest ta prośba",
-    title: (name: string) => `Zaloguj się do ${name}`,
+    title: (name: string) => `Logowanie: ${name}`,
     wrong: "Nieprawidłowe hasło.",
   },
 };
