@@ -56,8 +56,16 @@ const isBadToken = (error: unknown): boolean =>
   error instanceof errors.JOSENotSupported ||
   error instanceof errors.JWKSNoMatchingKey;
 
+interface Allowed {
+  /** In lower case, because the case of an e-mail does not matter. */
+  emails: Set<string>;
+  everyone: boolean;
+  /** Exactly as written, because the case of a `sub` matters. */
+  subs: Set<string>;
+}
+
 interface Settings {
-  allowed: Set<string>;
+  allowed: Allowed;
   audience: string;
   issuer: URL;
   /** Exactly as written in OAUTH_ISSUER, because issuers compare as text. */
@@ -68,16 +76,18 @@ interface Settings {
 
 const readSettings = (env: AuthEnv): Settings => {
   const resource = new URL("/mcp", address(env, "PUBLIC_URL"));
-  const allowed = list(env.OAUTH_ALLOWED, /[\s,]+/u).map((item) =>
-    item.includes("@") ? item.toLowerCase() : item
-  );
+  const allowed = list(env.OAUTH_ALLOWED, /[\s,]+/u);
   if (allowed.length === 0) {
     throw new AuthConfigError(
       "Set OAUTH_ALLOWED to the e-mails or sub values that may sign in, or * for everyone your OAuth server lets in."
     );
   }
   return {
-    allowed: new Set(allowed),
+    allowed: {
+      emails: new Set(allowed.map((item) => item.toLowerCase())),
+      everyone: allowed.includes("*"),
+      subs: new Set(allowed),
+    },
     audience: withDefault(env.OAUTH_AUDIENCE, resource.href),
     issuer: address(env, "OAUTH_ISSUER"),
     issuerName: env.OAUTH_ISSUER ?? "",
@@ -130,13 +140,13 @@ const verify = async (
 
 const isAllowed = (
   claims: JWTPayload | undefined,
-  allowed: Set<string>
+  { emails, everyone, subs }: Allowed
 ): boolean =>
-  allowed.has("*") ||
-  (claims?.sub !== undefined && allowed.has(claims.sub)) ||
+  everyone ||
+  (claims?.sub !== undefined && subs.has(claims.sub)) ||
   (typeof claims?.email === "string" &&
     claims.email_verified === true &&
-    allowed.has(claims.email.toLowerCase()));
+    emails.has(claims.email.toLowerCase()));
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 

@@ -151,12 +151,18 @@ const checkOAuth = async (command: string[], env: Env): Promise<boolean> => {
   const settings = {
     ...env,
     AUTH_MODE: "oauth",
-    OAUTH_ALLOWED: "ala@example.com",
+    OAUTH_ALLOWED: "Ala@example.com,User@Realm",
     OAUTH_ISSUER: issuer,
     PUBLIC_URL: URL_BASE,
   };
   const isRight = await checkMode(command, settings, [
     ["listed account", 200, await as()],
+    ["listed sub", 200, await as({ email: undefined, sub: "User@Realm" })],
+    [
+      "sub in another case",
+      403,
+      await as({ email: undefined, sub: "user@realm" }),
+    ],
     ["account off the list", 403, await as({ email: "ola@example.com" })],
     ["unverified e-mail", 403, await as({ email_verified: false })],
     ["another issuer", 401, await as({ iss: "https://evil.example" })],
