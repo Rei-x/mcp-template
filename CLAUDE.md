@@ -47,3 +47,4 @@ src/
 - MCP endpoint: `/mcp` (or `/`)
 - Pages for people go through `createPages` from `src/kit/ui`; never write HTML elsewhere
 - `src/kit` is copied to public servers: no private names, addresses or data there
+- `login/` is an optional separate container with its own dependencies and tests; the server must not import from it

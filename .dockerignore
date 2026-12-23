@@ -1,7 +1,10 @@
-# Only what the build copies.
+# Only what the builds copy.
 *
 !package.json
 !bun.lock
 !tsconfig.json
 !src
+!login
 src/test
+login/node_modules
+login/src/*.test.ts
