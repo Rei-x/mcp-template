@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 interface CalcError {
@@ -41,13 +40,14 @@ export const registerAllTools = (server: McpServer) => {
     "echo",
     {
       annotations: {
+        destructiveHint: false,
         idempotentHint: true,
         readOnlyHint: true,
       },
       description: "Echoes back the provided message",
-      inputSchema: {
+      inputSchema: z.object({
         message: z.string().describe("The message to echo"),
-      },
+      }),
       title: "Echo",
     },
     // eslint-disable-next-line require-await -- mcp handler must be async
@@ -62,17 +62,18 @@ export const registerAllTools = (server: McpServer) => {
     "calculate",
     {
       annotations: {
+        destructiveHint: false,
         idempotentHint: true,
         readOnlyHint: true,
       },
       description: "Performs basic arithmetic operations",
-      inputSchema: {
+      inputSchema: z.object({
         a: z.number().describe("The first operand"),
         b: z.number().describe("The second operand"),
         operation: z
           .enum(["add", "subtract", "multiply", "divide"])
           .describe("The arithmetic operation to perform"),
-      },
+      }),
       title: "Calculate",
     },
     // eslint-disable-next-line require-await -- mcp handler must be async

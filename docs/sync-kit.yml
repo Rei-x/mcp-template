@@ -18,7 +18,7 @@ env:
   CHECKS: lint.yml
   GH_TOKEN: ${{ github.token }}
   # Folders of src/kit this server uses, separated by spaces.
-  PARTS: ui
+  PARTS: ui auth
 
 jobs:
   sync:

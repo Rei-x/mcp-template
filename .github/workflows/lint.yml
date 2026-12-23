@@ -21,5 +21,7 @@ jobs:
 
       - run: bun run test
 
+      - run: bun run smoke
+
       - name: Styles match the pages
         run: bun run build:ui && git diff --exit-code src/kit

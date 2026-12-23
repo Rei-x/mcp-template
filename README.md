@@ -15,22 +15,63 @@ The MCP endpoint is `http://localhost:3000/mcp` (or `/`). To change the port,
 copy `.env.example` to `.env` and set `PORT`. `bun run dev` starts the
 Cloudflare Workers version at `http://localhost:8787/mcp`.
 
-The template has no authentication. Add it before you expose the server.
+The server starts only with a sign-in method set; see [Signing in](#signing-in).
 
 ## Run it yourself
 
 You only need Docker. Nothing else has to be installed or signed up for:
 
 ```bash
-cp .env.example .env
+cp .env.example .env   # then set MCP_AUTH_TOKEN
 docker compose up --build
 ```
 
-`http://localhost:3000/health` answers `ok` when the server is up. All settings
-are in `.env.example` and all are optional.
+`http://localhost:3000/health` answers `ok` when the server is up. Connect a
+client to `http://localhost:3000/mcp`, for example:
+
+```bash
+claude mcp add my-server --transport http http://localhost:3000/mcp \
+  --header "Authorization: Bearer $MCP_AUTH_TOKEN"
+```
+
+To use the tools on this computer only, skip HTTP: `bun src/stdio.ts` speaks MCP
+over stdin and stdout and needs no sign-in.
 
 To build your own server, fork or use this repository as a template, then change
 the server name and icon in `src/app.ts` and the tools in `src/tools`.
+
+## Signing in
+
+The server does not store users or sessions. `AUTH_MODE` picks who may enter:
+
+| Mode    | For                                                     | Settings                                        |
+| ------- | ------------------------------------------------------- | ----------------------------------------------- |
+| `token` | yourself, or a gateway that adds the token              | `MCP_AUTH_TOKEN`                                |
+| `oauth` | accounts from an OAuth or OpenID Connect server you run | `OAUTH_ISSUER`, `PUBLIC_URL`, `OAUTH_ALLOWED`   |
+| `none`  | localhost, or your own proxy that signs people in       | `ALLOWED_HOSTS` when the proxy has another name |
+
+`oauth` follows the MCP authorization specification (2026-07-28): the server
+publishes protected resource metadata (RFC 9728) and accepts only JWT access
+tokens that were signed by the issuer for this server and have not expired. To
+allow people by e-mail, the token must contain `email` and `email_verified`;
+otherwise list their `sub`. Client registration (CIMD, DCR) is up to the OAuth
+server.
+
+To sign people in some other way, return your own object from `src/kit/auth`
+with the shape of `Auth` in `src/kit/auth/types.ts`:
+
+```typescript
+const auth: Auth = {
+  check: async (request) => {
+    const caller = await findUser(request);
+    return caller
+      ? { caller, ok: true }
+      : { ok: false, refusal: new Response("Unauthorized", { status: 401 }) };
+  },
+};
+```
+
+and pass it to `createApp(auth)` in `src/server.ts`.
 
 ## Pages and theme
 
@@ -58,19 +99,26 @@ copy `docs/sync-kit.yml` to `.github/workflows/` in your server. To stop, delete
 
 ```
 src/
-  app.ts                       - Hono app + MCP server setup (shared)
+  app.ts                       - Hono app with the /mcp route (shared)
   server.ts                    - Node.js entry point
   worker.ts                    - Cloudflare Workers entry point
   env.ts                       - Environment type definitions
+  mcp.ts                       - MCP server with the tools
+  stdio.ts                     - Entry point over stdin and stdout
+  kit/auth/                    - Ways of signing in
   kit/ui/                      - Pages and theme shared by all servers
   tools/
     index.ts                   - Tool registration (echo, calculate)
   test/
     server.test.ts             - Tests in the Workers runtime
+    auth.test.ts               - Tests of signing in
     ui.test.ts                 - Tests of the pages
 ```
 
 ## Adding a Tool
+
+Every tool needs `readOnlyHint` and `destructiveHint`: clients and gateways use
+them to tell reading from writing. A test fails when one is missing.
 
 Register it in `registerAllTools` in `src/tools/index.ts`:
 
@@ -78,8 +126,11 @@ Register it in `registerAllTools` in `src/tools/index.ts`:
 server.registerTool(
   "my-tool",
   {
+    annotations: { destructiveHint: false, readOnlyHint: true },
     description: "Description of what the tool does",
-    inputSchema: { input: z.string().describe("Description of input") },
+    inputSchema: z.object({
+      input: z.string().describe("Description of input"),
+    }),
     title: "My Tool",
   },
   async (args) => ({
@@ -98,6 +149,7 @@ server.registerTool(
 | `bun run deploy`   | Deploy to Cloudflare Workers               |
 | `bun run build:ui` | Rebuild the stylesheet of the pages        |
 | `bun run test`     | Run tests                                  |
+| `bun run smoke`    | Start the server and check who gets in     |
 | `bun run check`    | Lint and format check                      |
 | `bun run fix`      | Auto-fix lint and format                   |
 

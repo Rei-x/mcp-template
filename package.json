@@ -12,13 +12,15 @@
     "test:watch": "vitest",
     "check": "ultracite check",
     "fix": "ultracite fix",
-    "build:ui": "tsx scripts/build-ui.ts"
+    "build:ui": "tsx scripts/build-ui.ts",
+    "smoke": "sh scripts/smoke.sh"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.20",
-    "@modelcontextprotocol/sdk": "^1.27.1",
+    "@modelcontextprotocol/server": "^2.6.0",
     "hono": "^4.7.7",
-    "zod": "3"
+    "jose": "^6.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.12.20",
