@@ -1,5 +1,7 @@
-node_modules
-.git
-.env*
-.dev.vars
-.wrangler
+# Only what the build copies.
+*
+!package.json
+!bun.lock
+!tsconfig.json
+!src
+src/test

@@ -2,7 +2,7 @@ Use bun as package manager.
 
 ## Project Structure
 
-This is an MCP server template built with `@modelcontextprotocol/sdk`, Hono, and Cloudflare Workers.
+This is an MCP server template built with `@modelcontextprotocol/server`, Hono, and Cloudflare Workers.
 
 ```
 src/
@@ -10,6 +10,9 @@ src/
   worker.ts                    - Cloudflare Workers entry point
   server.ts                    - Node.js entry point (via @hono/node-server)
   env.ts                       - Environment type definitions
+  mcp.ts                       - MCP server with the tools
+  stdio.ts                     - stdio entry point; nothing may write to stdout
+  kit/auth/                    - Ways of signing in, picked by AUTH_MODE
   kit/ui/                      - Pages and theme; other servers sync this folder
   tools/
     index.ts                   - Tool registration (registerAllTools)
@@ -32,12 +35,13 @@ src/
 
 ## Adding Tools
 
-1. Use `server.registerTool()` from `@modelcontextprotocol/sdk` in `src/tools/index.ts`
+1. Use `server.registerTool()` in `src/tools/index.ts`
 2. Define input schema with Zod
 3. Return `{ content: [{ text, type: "text" }] }` from the handler
 
 ## Conventions
 
+- Set `readOnlyHint` and `destructiveHint` on every tool
 - Use Zod schemas for tool input validation
 - Tool handler receives parsed args directly
 - MCP endpoint: `/mcp` (or `/`)

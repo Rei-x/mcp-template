@@ -1,7 +1,9 @@
 import { createApp } from "@/app";
+import { authFromEnv } from "@/kit/auth";
 import { brandFromEnv, createPages, wantsHtml } from "@/kit/ui";
 
 const pages = createPages({ hue: 30, lang: "pl", name: "Test" });
+const app = createApp(authFromEnv({ AUTH_MODE: "none" }, "Test"));
 const evil = '"><script>alert(1)</script>';
 
 describe("pages", () => {
@@ -95,7 +97,7 @@ describe("pages", () => {
   it.each(["/", "/secret-path"])(
     "tell browsers there is nothing at %s without repeating it",
     async (path) => {
-      const response = await createApp().request(path, {
+      const response = await app.request(path, {
         headers: { Accept: "text/html,*/*" },
       });
       expect(response.status).toBe(404);
@@ -106,7 +108,7 @@ describe("pages", () => {
   );
 
   it("leave the plain answer for other clients", async () => {
-    const response = await createApp().request("/secret-path");
+    const response = await app.request("/secret-path");
     expect(response.status).toBe(404);
     await expect(response.text()).resolves.toBe("404 Not Found");
   });

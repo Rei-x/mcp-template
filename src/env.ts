@@ -1,5 +1,7 @@
+import type { AuthEnv } from "./kit/auth";
+
 export interface AppEnv {
-  Bindings: {
+  Bindings: AuthEnv & {
     /** Name shown on the pages people see in the browser. */
     SERVER_NAME?: string;
     /** Hue of the theme, 0-360. */
