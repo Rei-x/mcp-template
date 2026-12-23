@@ -33,11 +33,9 @@
     "oxlint-tsgolint": "^0.16.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.19.4",
+    "typescript": "^5",
     "ultracite": "7.2.5",
     "vitest": "~3.2.0",
     "wrangler": "^4"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
   }
 }
