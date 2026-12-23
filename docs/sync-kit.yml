@@ -17,6 +17,8 @@ env:
   BRANCH: sync-kit
   CHECKS: lint.yml
   GH_TOKEN: ${{ github.token }}
+  # Folders of src/kit this server uses, separated by spaces.
+  PARTS: ui
 
 jobs:
   sync:
@@ -27,7 +29,9 @@ jobs:
       - run: |
           git clone --quiet --depth 1 https://github.com/Rei-x/mcp-template "$RUNNER_TEMP/template"
           source_sha=$(git -C "$RUNNER_TEMP/template" rev-parse HEAD)
-          rsync --archive --delete "$RUNNER_TEMP/template/src/kit/" src/kit/
+          for part in $PARTS; do
+            rsync --archive --delete "$RUNNER_TEMP/template/src/kit/$part/" "src/kit/$part/"
+          done
           git add src/kit
           if git diff --cached --quiet; then
             echo "src/kit is up to date"
