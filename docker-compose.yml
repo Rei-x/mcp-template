@@ -8,3 +8,25 @@ services:
       PORT: 3000
     ports:
       - "127.0.0.1:${PORT:-3000}:3000"
+
+  # Optional: sign in with one password. Start it with
+  # `docker compose --profile login up`. To drop it, delete this service, the
+  # volume below and the login folder; the server does not know about it.
+  login:
+    profiles: [login]
+    build:
+      context: .
+      dockerfile: login/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MCP_URL: http://mcp:3000/mcp
+      PORT: 3000
+    ports:
+      - "127.0.0.1:${LOGIN_PORT:-3001}:3000"
+    volumes:
+      - login:/data
+
+volumes:
+  login:

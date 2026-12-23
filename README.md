@@ -57,8 +57,30 @@ allow people by e-mail, the token must contain `email` and `email_verified`;
 otherwise list their `sub`. Client registration (CIMD, DCR) is up to the OAuth
 server.
 
-To sign people in some other way, return your own object from `src/kit/auth`
-with the shape of `Auth` in `src/kit/auth/types.ts`:
+### Password sign-in without another service
+
+Apps such as Claude and ChatGPT expect OAuth. If you have no OAuth server, the
+optional `login` container adds it for one person, the owner:
+
+```bash
+# in .env: AUTH_MODE=token, MCP_AUTH_TOKEN, PUBLIC_URL and OWNER_PASSWORD
+docker compose --profile login up --build
+```
+
+Point your HTTPS proxy at port 3001 and add `PUBLIC_URL/mcp` in the app. It shows
+a page with the password, then passes requests to the server with
+`MCP_AUTH_TOKEN`. Whoever signs in can use every tool. Apps identify themselves
+with a client ID metadata document or register on their own. Ten wrong passwords
+in 10 minutes stop new sign-ins for the rest of that time; existing connections
+keep working. Changing the password does not end existing connections; to do that,
+stop the container and remove its volume with `docker compose down --volumes`.
+
+The server itself does not depend on this container. To remove it, delete the
+`login` folder and its service in `docker-compose.yml`.
+
+### Your own way
+
+Write an object with the shape of `Auth` in `src/kit/auth/types.ts`:
 
 ```typescript
 const auth: Auth = {
