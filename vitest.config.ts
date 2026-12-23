@@ -13,6 +13,7 @@ export default defineWorkersConfig({
   },
   test: {
     globals: true,
+    include: ["src/**/*.test.ts"],
     poolOptions: {
       workers: {
         wrangler: { configPath: "./wrangler.toml" },
