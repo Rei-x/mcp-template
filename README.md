@@ -60,3 +60,7 @@ server.registerTool(
 | `bun run test`     | Run tests                                  |
 | `bun run check`    | Lint and format check                      |
 | `bun run fix`      | Auto-fix lint and format                   |
+
+## License
+
+[MIT](LICENSE)
