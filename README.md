@@ -1,67 +1,62 @@
 # MCP Server Template
 
-A production-ready MCP (Model Context Protocol) server template built with [Mastra](https://mastra.ai), [Hono](https://hono.dev), and Node.js.
+An MCP (Model Context Protocol) server template built with the official
+[TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) and
+[Hono](https://hono.dev). It runs on Node.js or Cloudflare Workers.
 
 ## Quick Start
 
 ```bash
 bun install
-cp .env.example .env
-bun run dev
+bun run dev:node
 ```
 
-The server starts at `http://localhost:3000`. MCP endpoint is at `/api/mcp/main/mcp`.
+The MCP endpoint is `http://localhost:3000/mcp` (or `/`). To change the port,
+copy `.env.example` to `.env` and set `PORT`. `bun run dev` starts the
+Cloudflare Workers version at `http://localhost:8787/mcp`.
+
+The template has no authentication. Add it before you expose the server.
 
 ## Project Structure
 
 ```
 src/
-  server.ts                    - Entry point: Hono app + HTTP server
-  mastra/
-    index.ts                   - Mastra instance configuration
-    mcp-servers/
-      index.ts                 - MCPServer definition with tools
-    tools/
-      index.ts                 - Tool barrel export
-      echo.ts                  - Example echo tool
-      calculator.ts            - Example calculator tool
+  app.ts                       - Hono app + MCP server setup (shared)
+  server.ts                    - Node.js entry point
+  worker.ts                    - Cloudflare Workers entry point
+  env.ts                       - Environment type definitions
+  tools/
+    index.ts                   - Tool registration (echo, calculate)
   test/
-    server.test.ts             - Integration tests via MCPClient
+    server.test.ts             - Tests in the Workers runtime
 ```
 
 ## Adding a Tool
 
-1. Create `src/mastra/tools/my-tool.ts`:
+Register it in `registerAllTools` in `src/tools/index.ts`:
 
 ```typescript
-import { createTool } from "@mastra/core/tools";
-import { z } from "zod";
-
-export const myTool = createTool({
-  id: "my-tool",
-  description: "Description of what the tool does",
-  inputSchema: z.object({
-    input: z.string().describe("Description of input"),
-  }),
-  execute: async ({ input }) => {
-    return { result: input };
+server.registerTool(
+  "my-tool",
+  {
+    description: "Description of what the tool does",
+    inputSchema: { input: z.string().describe("Description of input") },
+    title: "My Tool",
   },
-});
+  async (args) => ({
+    content: [{ text: args.input, type: "text" as const }],
+  })
+);
 ```
-
-2. Export from `src/mastra/tools/index.ts`
-3. Register in `src/mastra/mcp-servers/index.ts`
 
 ## Scripts
 
-| Command         | Description                      |
-| --------------- | -------------------------------- |
-| `bun run dev`   | Start dev server with watch mode |
-| `bun run start` | Start production server          |
-| `bun run test`  | Run tests                        |
-| `bun run check` | Lint and format check            |
-| `bun run fix`   | Auto-fix lint and format         |
-
-## Deployment
-
-The server runs on Node.js via `@hono/node-server`. Deploy anywhere Node.js is supported.
+| Command            | Description                                |
+| ------------------ | ------------------------------------------ |
+| `bun run dev`      | Start the Workers dev server (wrangler)    |
+| `bun run dev:node` | Start the Node.js dev server in watch mode |
+| `bun run start`    | Start the Node.js server                   |
+| `bun run deploy`   | Deploy to Cloudflare Workers               |
+| `bun run test`     | Run tests                                  |
+| `bun run check`    | Lint and format check                      |
+| `bun run fix`      | Auto-fix lint and format                   |
