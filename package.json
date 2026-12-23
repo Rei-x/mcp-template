@@ -13,7 +13,7 @@
     "check": "ultracite check",
     "fix": "ultracite fix",
     "build:ui": "tsx scripts/build-ui.ts",
-    "smoke": "sh scripts/smoke.sh"
+    "smoke": "bun build src/server.ts --target bun --outfile dist/server.js && tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.20",
