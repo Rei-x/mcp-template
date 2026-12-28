@@ -3,7 +3,7 @@
     // Environment setup & latest features
     "types": [
       "@cloudflare/workers-types",
-      "@cloudflare/vitest-pool-workers",
+      "@cloudflare/vitest-plugin/types",
       "vitest/globals"
     ],
     "lib": ["ESNext"],
