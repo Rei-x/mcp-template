@@ -1,4 +1,3 @@
-import { fetchMock } from "cloudflare:test";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
 import { createApp } from "@/app";
@@ -35,6 +34,18 @@ const makeToken = async (
     .setProtectedHeader({ alg: "RS256", kid: "k" })
     .sign(key);
   return token;
+};
+
+/** Answers requests to the OAuth server by path. Any other request fails. */
+const mockIssuer = (answer: (path: string) => Response | Promise<Response>) => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = new URL(new Request(input, init).url);
+    if (url.origin !== "https://id.example") {
+      throw new Error(`Unexpected request to ${url.origin}`);
+    }
+    const response = await answer(url.pathname);
+    return response;
+  });
 };
 
 const list = async (env: AuthEnv, token?: string, url = RESOURCE) => {
@@ -85,31 +96,25 @@ describe("no sign-in", () => {
 describe("outside OAuth server", () => {
   // eslint-disable-next-line jest/no-hooks -- each test needs a fresh server
   beforeEach(() => {
-    fetchMock.activate();
-    fetchMock.disableNetConnect();
-    const id = fetchMock.get("https://id.example");
-    id.intercept({
-      path: "/.well-known/oauth-authorization-server/realm",
-    }).reply(404, "");
-    id.intercept({ path: "/.well-known/openid-configuration/realm" }).reply(
-      404,
-      ""
-    );
-    id.intercept({ path: "/realm/.well-known/openid-configuration" }).reply(
-      200,
-      {
+    const answers: Record<string, unknown> = {
+      "/realm/.well-known/openid-configuration": {
         authorization_endpoint: `${ISSUER}/auth`,
         issuer: ISSUER,
         jwks_uri: `${ISSUER}/keys`,
         response_types_supported: ["code"],
         token_endpoint: `${ISSUER}/token`,
-      }
+      },
+      "/realm/keys": { keys: [jwk] },
+    };
+    mockIssuer((path) =>
+      path in answers
+        ? Response.json(answers[path])
+        : new Response("", { status: 404 })
     );
-    id.intercept({ path: "/realm/keys" }).reply(200, { keys: [jwk] });
   });
   // eslint-disable-next-line jest/no-hooks -- see above
   afterEach(() => {
-    fetchMock.deactivate();
+    vi.restoreAllMocks();
   });
 
   it("accepts its token for this server", async () => {
@@ -165,15 +170,9 @@ describe("outside OAuth server", () => {
 
 describe("broken OAuth server", () => {
   it("is an outage, not a reason to sign in again", async () => {
-    fetchMock.activate();
-    fetchMock.disableNetConnect();
-    fetchMock
-      .get("https://id.example")
-      .intercept({ path: /./u })
-      .reply(503, "")
-      .persist();
+    mockIssuer(() => new Response("", { status: 503 }));
     const response = await list(oauthEnv, await makeToken());
-    fetchMock.deactivate();
+    vi.restoreAllMocks();
     expect(response.status).toBe(500);
     expect(response.headers.get("WWW-Authenticate")).toBeNull();
   });

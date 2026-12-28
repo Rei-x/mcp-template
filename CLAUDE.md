@@ -17,7 +17,6 @@ src/
   tools/
     index.ts                   - Tool registration (registerAllTools)
   test/
-    env.d.ts                   - Cloudflare test environment types
     server.test.ts             - Integration tests via Workers pool
 ```
 
